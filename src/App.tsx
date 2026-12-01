@@ -41,6 +41,8 @@ import { describeRecurrence } from './domain/recurrence'
 import { localDataSource as dataSource } from './services/adapters/localDataSource'
 import { useSync } from './features/sync/useSync'
 import { restoreMenuBarIcon } from './shared/startAtLogin'
+import { useUpdateFlow } from './features/updates/useUpdateFlow'
+import { useMenuUpdateCheck } from './features/updates/useMenuUpdateCheck'
 import { PrintSheet } from './features/print/PrintSheet'
 import { printView } from './features/print/printView'
 import { printPage } from './features/print/printPage'
@@ -142,6 +144,8 @@ function App() {
   useEffect(() => {
     restoreMenuBarIcon().catch((e) => reportError('Couldn’t show the menu-bar icon', e))
   }, [reportError])
+  const updates = useUpdateFlow()
+  useMenuUpdateCheck(updates.check, useCallback(() => setPage('settings'), []))
 
   useScrollToToday((view === 'week' || view === 'month') && todayInRange, `${view}:${rangeStart}`)
 
@@ -404,6 +408,7 @@ function App() {
             sync.scheduleSync()
           }}
           reportError={reportError}
+          updates={updates}
           onBack={() => setPage('board')}
         />
       </div>

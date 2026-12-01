@@ -1,0 +1,17 @@
+.update-settings p {
+  margin: 0.4rem 0;
+}
+
+.update-settings .btn {
+  margin-top: 0.6rem;
+}
+
+.update-settings progress {
+  width: 100%;
+}
+
+.update-settings-notes {
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: pre-line;
+}

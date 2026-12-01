@@ -1,5 +1,6 @@
 import { isDesktopApp } from '../services/sync/folder'
 import { isWindows } from './platform'
+import { requestUpdateCheck } from './updateRequests'
 
 const TRAY_ID = 'rondel-it'
 
@@ -25,8 +26,9 @@ export async function restoreMenuBarIcon(): Promise<void> {
 }
 
 /**
- * The menu-bar (Mac) or system tray (Windows) icon (Open / Quit), shown while
+ * The menu-bar (Mac) or system tray (Windows) icon, shown while
  * the app may be running out of sight, i.e. only when it starts at login.
+ * Its menu: Open, Check for Updates…, Quit.
  */
 async function showMenuBarIcon(visible: boolean): Promise<void> {
   if (!isDesktopApp()) return
@@ -43,17 +45,15 @@ async function showMenuBarIcon(visible: boolean): Promise<void> {
     import('@tauri-apps/api/image'),
     import('@tauri-apps/api/window'),
   ])
+  const openWindow = async () => {
+    const window = getCurrentWindow()
+    await window.show()
+    await window.setFocus()
+  }
   const menu = await Menu.new({
     items: [
-      await MenuItem.new({
-        id: 'open',
-        text: 'Open Rondel It',
-        action: async () => {
-          const window = getCurrentWindow()
-          await window.show()
-          await window.setFocus()
-        },
-      }),
+      await MenuItem.new({ id: 'open', text: 'Open Rondel It', action: openWindow }),
+      await MenuItem.new({ id: 'check-for-updates', text: 'Check for Updates…', action: () => checkForUpdatesFromMenu(openWindow) }),
       await PredefinedMenuItem.new({ item: 'Separator' }),
       await PredefinedMenuItem.new({ item: 'Quit', text: 'Quit Rondel It' }),
     ],
@@ -70,4 +70,10 @@ async function showMenuBarIcon(visible: boolean): Promise<void> {
     menu,
     showMenuOnLeftClick: true,
   })
+}
+
+/** Menu-bar "Check for Updates…": bring the window up on Settings → Updates and check. */
+export async function checkForUpdatesFromMenu(openWindow: () => Promise<void>): Promise<void> {
+  await openWindow()
+  requestUpdateCheck()
 }
