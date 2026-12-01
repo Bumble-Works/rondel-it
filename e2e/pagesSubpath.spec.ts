@@ -37,3 +37,28 @@ test('the Pages build downloads a backup from Settings', async ({ page }) => {
   expect(backup).toMatchObject({ format: 'rondel-it-backup', version: 1 })
   expect(JSON.stringify(backup)).toContain('Keep a copy')
 })
+
+test('the Pages build imports an exported backup into empty storage', async ({ page }) => {
+  await page.goto('./')
+  const input = page.getByPlaceholder('Add a task')
+  await input.fill('Bring me back')
+  await input.press('Enter')
+  await expect(page.getByText('Bring me back')).toBeVisible()
+  await page.getByRole('button', { name: 'Settings' }).click()
+
+  const downloaded = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export backup' }).click()
+  const file = (await (await downloaded).path())!
+
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await expect(page.getByText('Bring me back')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByLabel(/Import a backup/).setInputFiles(file)
+  await expect(page.getByText('Backup checked.')).toBeVisible()
+  await page.getByRole('button', { name: 'Add to my data' }).click()
+  await expect(page.getByText(/Backup added to your data: \d+ items? added/)).toBeVisible()
+  await page.getByRole('button', { name: /back/i }).first().click()
+  await expect(page.getByText('Bring me back')).toBeVisible()
+})

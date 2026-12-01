@@ -27,7 +27,7 @@ describe('DemoNotice', () => {
     expect(label).toHaveFocus()
     expect(label).toHaveAttribute('aria-expanded', 'true')
     expect(label).toHaveAccessibleDescription(/saved only in this browser/)
-    expect(label).toHaveAccessibleDescription(/Export a backup from Settings to keep a copy\./)
+    expect(label).toHaveAccessibleDescription(/Export a backup from Settings to keep a copy, and import it here or in the app\./)
 
     await userEvent.tab()
     const link = screen.getByRole('link', { name: 'download the app' })

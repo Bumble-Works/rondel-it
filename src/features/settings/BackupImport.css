@@ -1,0 +1,5 @@
+.backup-import { margin-top: 1rem; }
+.backup-import label { display: block; margin-bottom: 0.5rem; }
+.backup-import dl { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; }
+.backup-import dd { margin: 0; }
+.backup-import-actions { display: flex; gap: 0.5rem; }

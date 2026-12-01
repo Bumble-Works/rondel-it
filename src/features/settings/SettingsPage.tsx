@@ -21,6 +21,8 @@ interface SettingsPageProps {
   onUpdateTag: (id: string, patch: { name?: string; color?: string }) => void
   onDeleteTag: (id: string) => void
   sync: ReturnType<typeof useSync>
+  /** Data was imported from a backup: reload it and sync. */
+  onDataImported: () => void
   reportError: (context: string, e: unknown) => void
   onBack: () => void
 }
@@ -33,6 +35,7 @@ export function SettingsPage({
   onUpdateTag,
   onDeleteTag,
   sync,
+  onDataImported,
   reportError,
   onBack,
 }: SettingsPageProps) {
@@ -157,7 +160,7 @@ export function SettingsPage({
           </div>
         </section>
 
-        <BackupSettings />
+        <BackupSettings onImported={onDataImported} />
         <SyncSettings sync={sync} />
       </div>
     </div>
