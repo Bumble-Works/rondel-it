@@ -31,55 +31,61 @@ export function UpdateSettings({ flow }: UpdateSettingsProps) {
 
   const { state } = flow
   const busy = state.step === 'checking' || state.step === 'downloading' || state.step === 'installing'
+  const action = state.step === 'available'
+    ? { label: 'Install update and restart', variant: 'primary' as const, run: flow.install }
+    : state.step === 'failed'
+      ? state.during === 'restart' ? null : { label: 'Retry', variant: 'secondary' as const, run: flow.retry }
+      : { label: 'Check for updates', variant: 'secondary' as const, run: flow.check }
   return (
     <section id={UPDATES_SECTION_ID} className="settings-card update-settings">
       <h2>Updates</h2>
       <p className="settings-hint">{version ? `Rondel It ${version} is installed.` : 'Rondel It is installed.'}</p>
-      <UpdateStatus state={state} />
-      {state.step === 'available' ? (
-        <>
-          <p className="settings-hint">Rondel It will close and reopen to finish. Your tasks and settings are kept.</p>
-          <Button variant="primary" onClick={() => void flow.install()}>Install update and restart</Button>
-        </>
-      ) : state.step === 'failed' && state.during !== 'restart' ? (
-        <Button onClick={() => void flow.retry()}>Retry</Button>
-      ) : state.step !== 'failed' && (
-        <Button disabled={busy} onClick={() => void flow.check()}>Check for updates</Button>
+      {/* One status region, always mounted, so screen readers announce each step in it. */}
+      <div role="status" className="update-settings-status"><UpdateStatus state={state} /></div>
+      {state.step === 'failed' && <p role="alert">{failureMessage(state)}</p>}
+      {state.step === 'available' && (
+        <p className="settings-hint">Rondel It will close and reopen to finish. Your tasks and settings are kept.</p>
+      )}
+      {/* One button element whose label changes, so a focused button keeps focus from step to step.
+          aria-disabled, not disabled: a disabled button drops keyboard focus to the page. */}
+      {action && (
+        <Button variant={action.variant} aria-disabled={busy} onClick={() => { if (!busy) void action.run() }}>
+          {action.label}
+        </Button>
       )}
     </section>
   )
 }
 
+function failureMessage(state: Extract<UpdateFlowState, { step: 'failed' }>): string {
+  return state.during === 'restart'
+    ? 'The update is installed, but Rondel It couldn’t restart. Quit Rondel It and open it again to finish.'
+    : FAILURE[state.code]
+}
+
+/** The contents of the status region for the current step. */
 function UpdateStatus({ state }: { state: UpdateFlowState }) {
   switch (state.step) {
     case 'checking':
-      return <p role="status">Checking for updates…</p>
+      return <p>Checking for updates…</p>
     case 'up-to-date':
-      return <p role="status">You have the latest version.</p>
+      return <p>You have the latest version.</p>
     case 'available':
       return (
-        <div role="status" className="update-settings-available">
+        <div className="update-settings-available">
           <p><strong>Version {state.update.version} is available.</strong></p>
           {state.update.notes && <p className="update-settings-notes">{state.update.notes}</p>}
         </div>
       )
     case 'downloading':
       return (
-        <div role="status">
+        <>
           <p>Downloading version {state.update.version}…</p>
           <progress aria-label="Download progress" max={1} value={state.fraction ?? undefined} />
-        </div>
+        </>
       )
     case 'installing':
-      return <p role="status">Installing version {state.update.version}. Rondel It will restart…</p>
-    case 'failed':
-      return (
-        <p role="alert">
-          {state.during === 'restart'
-            ? 'The update is installed, but Rondel It couldn’t restart. Quit Rondel It and open it again to finish.'
-            : FAILURE[state.code]}
-        </p>
-      )
+      return <p>Installing version {state.update.version}. Rondel It will restart…</p>
     default:
       return null
   }

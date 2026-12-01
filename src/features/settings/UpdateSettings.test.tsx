@@ -55,7 +55,7 @@ describe('UpdateSettings', () => {
     render(<Harness />)
     expect(await screen.findByText('Rondel It 1.1.1 is installed.')).toBeVisible()
     click('Check for updates')
-    expect(await screen.findByRole('status')).toHaveTextContent('You have the latest version.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('You have the latest version.'))
   })
 
   it('shows an available update and installs only after Install is clicked', async () => {
@@ -92,9 +92,13 @@ describe('UpdateSettings', () => {
     service.checkForUpdate.mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
     render(<Harness />)
     const button = screen.getByRole('button', { name: 'Check for updates' })
+    button.focus()
     fireEvent.click(button)
     fireEvent.click(button)
-    expect(button).toBeDisabled()
+    // Stays focusable while busy, so keyboard focus isn't lost.
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect(button).not.toBeDisabled()
+    expect(button).toHaveFocus()
     await waitFor(() => expect(service.checkForUpdate).toHaveBeenCalled())
     fireEvent.click(button)
     expect(service.checkForUpdate).toHaveBeenCalledOnce()
@@ -160,5 +164,64 @@ describe('UpdateSettings', () => {
     click('Check for updates')
     await clickInstall()
     expect(await screen.findByRole('alert')).toHaveTextContent('Quit Rondel It and open it again')
+  })
+
+  it('keeps one status region mounted through every step', async () => {
+    service.checkForUpdate.mockResolvedValueOnce(update)
+    service.installUpdate.mockImplementationOnce(async (_u, onProgress: (f: number | null) => void) => {
+      onProgress(0.5)
+      await new Promise(() => {})
+    })
+    render(<Harness />)
+    const region = screen.getByRole('status')
+    expect(region).toBeEmptyDOMElement()
+    click('Check for updates')
+    expect(region).toHaveTextContent('Checking for updates…')
+    await screen.findByText('Version 1.2.0 is available.')
+    expect(screen.getByRole('status')).toBe(region)
+    expect(region).toHaveTextContent('Version 1.2.0 is available.')
+    await clickInstall()
+    expect(screen.getByRole('status')).toBe(region)
+    expect(region).toHaveTextContent('Downloading version 1.2.0…')
+  })
+
+  it('keeps the failure alert outside the status region', async () => {
+    service.checkForUpdate.mockRejectedValueOnce(new UpdateServiceError('offline'))
+    render(<Harness />)
+    const region = screen.getByRole('status')
+    click('Check for updates')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check your internet connection')
+    expect(screen.getByRole('status')).toBe(region)
+    expect(region).toBeEmptyDOMElement()
+  })
+
+  it('moves focus to Install when the focused Check button is replaced', async () => {
+    service.checkForUpdate.mockResolvedValueOnce(update)
+    render(<Harness />)
+    screen.getByRole('button', { name: 'Check for updates' }).focus()
+    click('Check for updates')
+    expect(await screen.findByRole('button', { name: 'Install update and restart' })).toHaveFocus()
+  })
+
+  it('moves focus to Retry when the focused Check button is replaced', async () => {
+    service.checkForUpdate.mockRejectedValueOnce(new UpdateServiceError('offline'))
+    render(<Harness />)
+    screen.getByRole('button', { name: 'Check for updates' }).focus()
+    click('Check for updates')
+    expect(await screen.findByRole('button', { name: 'Retry' })).toHaveFocus()
+  })
+
+  it('does not take focus when the check was started elsewhere', async () => {
+    service.checkForUpdate.mockResolvedValueOnce(update)
+    function MenuHarness() {
+      const flow = useUpdateFlow()
+      return <><button onClick={() => void flow.check()}>Menu check</button><UpdateSettings flow={flow} /></>
+    }
+    render(<MenuHarness />)
+    const menu = screen.getByRole('button', { name: 'Menu check' })
+    menu.focus()
+    fireEvent.click(menu)
+    await screen.findByRole('button', { name: 'Install update and restart' })
+    expect(menu).toHaveFocus()
   })
 })
