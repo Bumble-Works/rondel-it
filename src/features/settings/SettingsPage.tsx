@@ -9,6 +9,8 @@ import type { useSync } from '../sync/useSync'
 import { StartAtLoginSetting } from './StartAtLoginSetting'
 import { BackupSettings } from './BackupSettings'
 import { SyncSettings } from './SyncSettings'
+import { UpdateSettings } from './UpdateSettings'
+import type { UpdateFlow } from '../updates/useUpdateFlow'
 import { TagColorInput } from './TagColorInput'
 import './SettingsPage.css'
 
@@ -22,6 +24,7 @@ interface SettingsPageProps {
   onDeleteTag: (id: string) => void
   sync: ReturnType<typeof useSync>
   reportError: (context: string, e: unknown) => void
+  updates: UpdateFlow
   onBack: () => void
 }
 
@@ -34,6 +37,7 @@ export function SettingsPage({
   onDeleteTag,
   sync,
   reportError,
+  updates,
   onBack,
 }: SettingsPageProps) {
   const [newTag, setNewTag] = useState('')
@@ -98,6 +102,8 @@ export function SettingsPage({
           </div>
           <StartAtLoginSetting reportError={reportError} />
         </section>
+
+        <UpdateSettings flow={updates} />
 
         <section className="settings-card">
           <h2>Tags</h2>

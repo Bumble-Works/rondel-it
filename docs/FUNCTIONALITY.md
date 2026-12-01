@@ -201,5 +201,14 @@ readable by your cloud provider and anyone with access to that folder.
 
 Enable **Settings → Week & day rhythm → Start Rondel It at login** on each Mac
 or Windows computer where you want it. The app starts hidden so reminders and
-reviews can arrive. Use its menu-bar or system-tray icon to open or quit it.
-A red dot on the app icon means a reminder or review is open.
+reviews can arrive. Use its menu-bar or system-tray icon to open it, check for
+updates or quit it. A red dot on the app icon means a reminder or review is open.
+
+## Update the app
+
+In the Mac or Windows app, open **Settings → Updates** and choose **Check for
+updates**, or choose **Check for Updates…** from the menu-bar or system-tray
+icon. If a newer version exists, you see its number and notes; nothing installs
+until you choose **Install update and restart**. Rondel It saves your edits,
+closes, installs and reopens, keeping your tasks and settings. If the check or
+download fails, choose **Retry**. The browser version is always up to date.

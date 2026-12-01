@@ -44,7 +44,7 @@ export function StartAtLoginSetting({ reportError }: StartAtLoginSettingProps) {
         <strong>Start Rondel It at login</strong>
         <small>
           Opens quietly in the background, so reminders and reviews arrive on time. A{' '}
-          {platformWords().trayIcon} shows it’s running (Open / Quit).
+          {platformWords().trayIcon} shows it’s running (Open, Check for Updates…, Quit).
         </small>
       </span>
     </label>

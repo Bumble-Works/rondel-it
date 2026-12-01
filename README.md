@@ -31,6 +31,9 @@ identifiers and moves the old app to the Trash. On Windows, rerun the latest
 installer to update. Updates keep your tasks; Windows uninstall removes data
 only if you select **Delete the application data**.
 
+Once installed, update from the app: **Settings → Updates → Check for updates**,
+or **Check for Updates…** in the menu-bar (Mac) or system-tray (Windows) icon.
+
 ## Develop
 
 Use Node 26, pinned in `.nvmrc`. With [nvm](https://github.com/nvm-sh/nvm):
