@@ -224,4 +224,21 @@ describe('UpdateSettings', () => {
     await screen.findByRole('button', { name: 'Install update and restart' })
     expect(menu).toHaveFocus()
   })
+
+  it('does not install from clicks made while the check was running', async () => {
+    let finish!: (value: AvailableUpdate) => void
+    service.checkForUpdate.mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+    render(<Harness />)
+    const button = screen.getByRole('button', { name: 'Check for updates' })
+    button.focus()
+    fireEvent.click(button)
+    fireEvent.click(button)
+    fireEvent.keyDown(button, { key: 'Enter' })
+    await act(async () => finish(update))
+    // Same element, now labelled Install, still focused; nothing installed without a fresh click.
+    expect(screen.getByRole('button', { name: 'Install update and restart' })).toBe(button)
+    expect(button).toHaveFocus()
+    expect(button).not.toHaveAttribute('aria-disabled', 'true')
+    expect(service.installUpdate).not.toHaveBeenCalled()
+  })
 })
