@@ -31,6 +31,10 @@ Code and testing standards for Rondel It. Agent workflow is in [AGENTS.md](AGENT
 - Keep a component's screen and print rules together. Document-wide print rules
   belong to the print document; chart and table rules belong to those components.
 - Keep the interface clean and uncluttered, with reusable components where useful.
+- Keep one `role="status"` region mounted and change only its contents; screen
+  readers often skip a live region that appears with its text already in it.
+- Don't strand keyboard focus: use `aria-disabled` for a briefly busy button, and
+  move focus to the next control or message when the focused one is removed.
 
 ## Documentation
 
