@@ -399,6 +399,10 @@ function App() {
           onUpdateTag={updateTag}
           onDeleteTag={deleteTag}
           sync={sync}
+          onDataImported={() => {
+            void refresh({ metadata: true, recurring: true })
+            sync.scheduleSync()
+          }}
           reportError={reportError}
           onBack={() => setPage('board')}
         />

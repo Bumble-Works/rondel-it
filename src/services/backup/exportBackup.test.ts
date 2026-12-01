@@ -1,3 +1,4 @@
+import { storageSnapshot } from '../../test/storageSnapshot'
 import { reportFixtureTask } from '../../test/reportFixtures'
 import { exportSnapshot, importSnapshot, writeCollection, writeSettings } from '../storage/localStore'
 import { serializeBackup, exportBackup } from './exportBackup'
@@ -15,13 +16,13 @@ it('round-trips every stored collection and merge/deletion metadata without devi
   localStorage.setItem('rondel.sync', JSON.stringify({ deviceId: 'secret-device', folder: '/private/folder', token: 'secret-token' }))
   localStorage.setItem('provider-api-key', 'secret-key')
   const snapshot = exportSnapshot()
-  const before = { ...localStorage }
+  const before = storageSnapshot()
   const text = serializeBackup(new Date('2026-11-19T00:00:00Z'))
   const backup = JSON.parse(text)
   expect(backup).toEqual({ format: 'rondel-it-backup', version: 1, exportedAt: '2026-11-19T00:00:00.000Z', data: snapshot })
   expect(backup.data.meta.deleted.tags.gone).toBeTruthy()
   expect(text).not.toMatch(/secret-device|private\/folder|secret-token|secret-key/)
-  expect({ ...localStorage }).toEqual(before)
+  expect(storageSnapshot()).toEqual(before)
   localStorage.clear()
   importSnapshot(backup.data) // Test fixture round-trip, not a user-facing restore API.
   expect(exportSnapshot()).toEqual(snapshot)

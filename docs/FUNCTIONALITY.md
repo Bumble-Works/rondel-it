@@ -170,7 +170,7 @@ date, Completed date, Canceled date, Days in progress, Rondels and Note. Tags ar
 separated by semicolons; dates use YYYY-MM-DD. Blank values mean no recorded
 value. On desktop, choose where to save; the browser downloads the file.
 
-## Back up data
+## Back up and import data
 
 In **Settings → Backup**, choose **Export backup** to download a versioned JSON
 copy of tasks, notes, tags, recurring rules, settings, history and deletion
@@ -178,8 +178,25 @@ metadata from this app. Check that the file was saved. Export does not change
 local data. Device identity, sync-folder location and credentials are excluded.
 
 Backups contain private data and are not encrypted; keep them somewhere safe.
-Restoring these files is not available yet. Browser and desktop backups contain
-their own separate data; export is not cross-device sync.
+
+Use **Import a backup** to choose a version 1 JSON backup up to 10 MiB, in the
+browser or the app. The file size is checked before reading, and the whole file
+must pass validation before anything changes; a bad file shows an error and
+nothing is changed. As with sync, a file with a change dated more than 24 hours
+in the future is rejected, since it usually means a wrong clock. If saving
+fails partway (for example, storage is full), the import is undone. Known historical omissions in task and recurring-rule
+records are accepted without filling in or changing the file. Rondel It then
+shows the export date and counts of tasks, tags, recurring rules and deletion
+markers. **Cancel** leaves saved data unchanged.
+
+**Add to my data** merges the backup into the current data the same way sync
+merges devices: missing items are added, and for an item on both sides the more
+recently edited version wins. A deletion wins over edits made before it, so a
+newer deletion in the backup removes an item here, and an item deleted here
+after the backup was made stays deleted. Into empty data this restores the
+backup exactly. Rondel It reports how many items were added, updated and
+removed. With sync on, the result syncs to other computers like any change.
+Import never replaces everything and never imports device or sync settings.
 
 ## Sync computers
 

@@ -131,6 +131,23 @@ export function exportSnapshot(): Snapshot {
   }
 }
 
+/**
+ * Runs `write`; if it throws (e.g. storage full partway through), puts every
+ * stored collection, the settings and the metadata back as they were.
+ */
+export function withStoreRollback<T>(write: () => T): T {
+  const saved = Object.values(KEYS).map((key) => [key, localStorage.getItem(key)] as const)
+  try {
+    return write()
+  } catch (error) {
+    for (const [key, value] of saved) {
+      if (value === null) localStorage.removeItem(key)
+      else localStorage.setItem(key, value)
+    }
+    throw error
+  }
+}
+
 /** Replaces local data with a merged snapshot, keeping its timestamps as-is. */
 export function importSnapshot(snapshot: Snapshot) {
   localStorage.setItem(KEYS.tasks, JSON.stringify(snapshot.tasks))

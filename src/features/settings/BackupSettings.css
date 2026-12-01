@@ -1,2 +1,3 @@
 .backup-settings [role='alert'] { color: var(--accent-red); }
 .backup-settings [role='status'] { color: var(--ink-soft); }
+.backup-settings [role='status']:empty { margin: 0; }
