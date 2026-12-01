@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { UpdateServiceError, type AvailableUpdate } from '../../services/updates/updateService'
 import { useUpdateFlow } from '../updates/useUpdateFlow'
 import { UpdateSettings } from './UpdateSettings'
@@ -195,7 +196,7 @@ describe('UpdateSettings', () => {
     expect(region).toBeEmptyDOMElement()
   })
 
-  it('moves focus to Install when the focused Check button is replaced', async () => {
+  it('keeps focus on the button when it becomes Install', async () => {
     service.checkForUpdate.mockResolvedValueOnce(update)
     render(<Harness />)
     screen.getByRole('button', { name: 'Check for updates' }).focus()
@@ -203,7 +204,7 @@ describe('UpdateSettings', () => {
     expect(await screen.findByRole('button', { name: 'Install update and restart' })).toHaveFocus()
   })
 
-  it('moves focus to Retry when the focused Check button is replaced', async () => {
+  it('keeps focus on the button when it becomes Retry', async () => {
     service.checkForUpdate.mockRejectedValueOnce(new UpdateServiceError('offline'))
     render(<Harness />)
     screen.getByRole('button', { name: 'Check for updates' }).focus()
@@ -225,20 +226,37 @@ describe('UpdateSettings', () => {
     expect(menu).toHaveFocus()
   })
 
-  it('does not install from clicks made while the check was running', async () => {
+  it('does not install from clicks or Enter presses made while the check was running', async () => {
+    const user = userEvent.setup()
     let finish!: (value: AvailableUpdate) => void
     service.checkForUpdate.mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
     render(<Harness />)
     const button = screen.getByRole('button', { name: 'Check for updates' })
     button.focus()
-    fireEvent.click(button)
-    fireEvent.click(button)
-    fireEvent.keyDown(button, { key: 'Enter' })
+    await user.click(button)
+    await user.click(button)
+    await user.keyboard('{Enter}')
+    expect(service.checkForUpdate).toHaveBeenCalledOnce()
     await act(async () => finish(update))
     // Same element, now labelled Install, still focused; nothing installed without a fresh click.
     expect(screen.getByRole('button', { name: 'Install update and restart' })).toBe(button)
     expect(button).toHaveFocus()
     expect(button).not.toHaveAttribute('aria-disabled', 'true')
     expect(service.installUpdate).not.toHaveBeenCalled()
+  })
+
+  it('does not install when Enter is held through the check', async () => {
+    // Each repeat comes 20 ms apart; the check returns after 50 ms, while Enter is still held.
+    const user = userEvent.setup({ delay: 20 })
+    service.checkForUpdate.mockReturnValueOnce(new Promise((resolve) => setTimeout(() => resolve(update), 50)))
+    render(<Harness />)
+    const button = screen.getByRole('button', { name: 'Check for updates' })
+    button.focus()
+    await user.keyboard('{Enter>10/}')
+    expect(service.checkForUpdate).toHaveBeenCalledOnce()
+    expect(service.installUpdate).not.toHaveBeenCalled()
+    expect(button).toHaveAccessibleName('Install update and restart')
+    await user.keyboard('{Enter}') // a fresh press does install
+    expect(service.installUpdate).toHaveBeenCalledOnce()
   })
 })

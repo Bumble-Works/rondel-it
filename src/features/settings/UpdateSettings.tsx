@@ -47,9 +47,15 @@ export function UpdateSettings({ flow }: UpdateSettingsProps) {
         <p className="settings-hint">Rondel It will close and reopen to finish. Your tasks and settings are kept.</p>
       )}
       {/* One button element whose label changes, so a focused button keeps focus from step to step.
-          aria-disabled, not disabled: a disabled button drops keyboard focus to the page. */}
+          aria-disabled, not disabled: a disabled button drops keyboard focus to the page.
+          A held key auto-repeats; ignore repeats so Enter held through a check can't press Install. */}
       {action && (
-        <Button variant={action.variant} aria-disabled={busy} onClick={() => { if (!busy) void action.run() }}>
+        <Button
+          variant={action.variant}
+          aria-disabled={busy}
+          onKeyDown={(event) => { if (event.repeat) event.preventDefault() }}
+          onClick={() => { if (!busy) void action.run() }}
+        >
           {action.label}
         </Button>
       )}
