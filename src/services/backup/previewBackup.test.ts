@@ -99,3 +99,17 @@ it('returns the validated data unchanged alongside the preview', () => {
   expect(preview).toEqual(parseBackup(text))
   expect(data).toEqual(JSON.parse(text).data)
 })
+
+it.each([
+  ['an update stamp', (v: ReturnType<typeof backup>, at: string) => { v.data.meta.updated.tasks[v.data.tasks[0].id] = at }],
+  ['a deletion stamp', (v: ReturnType<typeof backup>, at: string) => { v.data.meta.deleted.tags.gone = at }],
+  ['the settings stamp', (v: ReturnType<typeof backup>, at: string) => { v.data.settings = { weekStartDay: 1 }; v.data.meta.settingsUpdated = at }],
+])('rejects %s more than 24 hours ahead, like sync, but accepts one just within it', (_, change) => {
+  const tooLate = backup()
+  change(tooLate, new Date(Date.now() + 25 * 60 * 60 * 1000).toISOString())
+  expect(() => parseBackup(JSON.stringify(tooLate))).toThrow('24 hours in the future')
+  const fine = backup()
+  change(fine, new Date(Date.now() + 60 * 60 * 1000).toISOString())
+  expect(() => parseBackup(JSON.stringify(fine))).not.toThrow()
+  expect(storageSnapshot()).toEqual(before)
+})

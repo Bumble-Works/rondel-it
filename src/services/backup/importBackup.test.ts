@@ -8,6 +8,8 @@ import { readBackup } from './previewBackup'
 
 const settings = { weekStartDay: 1, dayStartTime: '08:00', endOfDayTime: '18:00', timezone: 'Asia/Jerusalem' }
 const backupData = (): Snapshot => readBackup(serializeBackup()).data
+/** Newer than anything written in the test, but well within sync's 24 h clock limit. */
+const soon = () => new Date(Date.now() + 5 * 60 * 1000).toISOString()
 
 function seed() {
   writeCollection('tasks', [reportFixtureTask({ id: 'a', title: 'A' }), reportFixtureTask({ id: 'b', title: 'B' })])
@@ -35,7 +37,7 @@ it('adds missing items and keeps the newer version of each item on either side',
   writeCollection('tasks', [reportFixtureTask({ id: 'a', title: 'A newer here' }), reportFixtureTask({ id: 'c', title: 'C' })])
   // B was deleted here after the backup: deletion is newer than the backup's B.
   // Backup also brings D, edited later than anything here.
-  const future = '2999-01-01T00:00:00.000Z'
+  const future = soon()
   data.tasks.push(reportFixtureTask({ id: 'd', title: 'D from backup' }))
   data.meta.updated.tasks.d = future
   data.tags[0] = { ...data.tags[0], name: 'Work (renamed in backup)' }
@@ -54,7 +56,7 @@ it('a newer deletion in the backup removes the item; an older one does not', asy
   const data = backupData()
   await new Promise((resolve) => setTimeout(resolve, 2))
   writeCollection('tasks', [reportFixtureTask({ id: 'a', title: 'A edited after the deletion' }), reportFixtureTask({ id: 'b', title: 'B' })])
-  const deletedLater = '2999-01-01T00:00:00.000Z'
+  const deletedLater = soon()
   data.tasks = []
   data.meta.updated.tasks = {}
   data.meta.deleted.tasks = { a: '2000-01-01T00:00:00.000Z', b: deletedLater }
@@ -73,5 +75,22 @@ it('importing the same backup twice changes nothing the second time', () => {
   importBackupData(data)
   const before = storageSnapshot()
   expect(importBackupData(data)).toEqual({ added: 0, updated: 0, removed: 0, settingsChanged: false })
+  expect(storageSnapshot()).toEqual(before)
+})
+
+it('a storage failure partway through the import changes nothing', () => {
+  seed()
+  const data = backupData()
+  localStorage.clear()
+  writeCollection('tasks', [reportFixtureTask({ id: 'mine', title: 'Mine' })])
+  const before = storageSnapshot()
+  const setItem = localStorage.setItem.bind(localStorage)
+  let writes = 0
+  const spy = vi.spyOn(localStorage, 'setItem').mockImplementation((key, value) => {
+    if (++writes === 2) throw new DOMException('Storage full', 'QuotaExceededError')
+    setItem(key, value)
+  })
+  expect(() => importBackupData(data)).toThrow('Storage full')
+  spy.mockRestore()
   expect(storageSnapshot()).toEqual(before)
 })

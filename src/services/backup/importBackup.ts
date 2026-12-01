@@ -1,5 +1,5 @@
 import { mergeSnapshots, type Collection, type Snapshot } from '../../domain/sync'
-import { exportSnapshot, importSnapshot } from '../storage/localStore'
+import { exportSnapshot, importSnapshot, withStoreRollback } from '../storage/localStore'
 
 export interface ImportResult {
   /** Tasks, tags and rules that weren't here before. */
@@ -35,6 +35,7 @@ export function importBackupData(backup: Snapshot): ImportResult {
     for (const id of before.keys()) if (!after.has(id)) result.removed++
   }
   result.settingsChanged = JSON.stringify(merged.settings) !== JSON.stringify(local.settings)
-  if (JSON.stringify(merged) !== JSON.stringify(mergeSnapshots([local]))) importSnapshot(merged)
+  // importSnapshot writes several keys; a failure partway must change nothing.
+  if (JSON.stringify(merged) !== JSON.stringify(mergeSnapshots([local]))) withStoreRollback(() => importSnapshot(merged))
   return result
 }

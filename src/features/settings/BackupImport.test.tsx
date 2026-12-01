@@ -4,6 +4,7 @@ import { EMPTY_META } from '../../domain/sync'
 import { storageSnapshot } from '../../test/storageSnapshot'
 import { importBackupData } from '../../services/backup/importBackup'
 import { readBackupFile } from '../../services/backup/previewBackup'
+import { formatTime } from '../../shared/formatTime'
 import { BackupImport } from './BackupImport'
 
 vi.mock('../../services/backup/previewBackup', () => ({ readBackupFile: vi.fn() }))
@@ -20,11 +21,14 @@ it('shows counts and export date without changing data; cancel clears it', async
   const onImported = vi.fn()
   render(<BackupImport onImported={onImported} />)
   choose()
-  expect(await screen.findByText(/Backup checked/)).toHaveTextContent(parsed.preview.exportedAt)
+  const checked = await screen.findByText(/Backup checked/)
+  expect(checked).toHaveTextContent(formatTime(parsed.preview.exportedAt))
+  expect(checked.querySelector('time')).toHaveAttribute('dateTime', parsed.preview.exportedAt)
   expect(screen.getByText('Tasks').nextElementSibling).toHaveTextContent('3')
   expect(screen.getByText('Deletion markers').nextElementSibling).toHaveTextContent('4')
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  expect(screen.getByLabelText(/Import a backup/)).toHaveFocus()
   expect(importBackupData).not.toHaveBeenCalled()
   expect(onImported).not.toHaveBeenCalled()
   expect(storageSnapshot()).toEqual(before)
@@ -40,6 +44,7 @@ it('adds the backup to current data and reports what changed', async () => {
   expect(importBackupData).toHaveBeenCalledWith(data)
   expect(onImported).toHaveBeenCalledOnce()
   expect(screen.getByRole('status')).toHaveTextContent('2 items added, 1 updated, 1 removed by newer deletions in the backup. Settings updated.')
+  expect(screen.getByRole('status')).toHaveFocus()
   expect(screen.queryByRole('button', { name: 'Add to my data' })).not.toBeInTheDocument()
 })
 

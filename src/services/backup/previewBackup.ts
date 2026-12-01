@@ -1,4 +1,5 @@
 import type { Snapshot } from '../../domain/sync'
+import { MAX_CLOCK_AHEAD_MS } from '../sync/validate'
 import { id, object, rule, settings, shape, tag, task, timestamp } from './backupValidation'
 
 export const MAX_BACKUP_BYTES = 10 * 1024 * 1024
@@ -15,6 +16,9 @@ export function parseBackup(text: string): BackupPreview {
 /** Validates the whole file before returning anything; a single bad value rejects it. */
 export function readBackup(text: string): ParsedBackup {
   if (new TextEncoder().encode(text).byteLength > MAX_BACKUP_BYTES) throw new Error('Backup exceeds the 10 MiB limit. Choose a smaller backup.')
+  // Same limit as sync: a stamp from the future would date every later edit after it.
+  const latest = Date.now() + MAX_CLOCK_AHEAD_MS
+  const stamp = (v: unknown) => timestamp(v) && Date.parse(v as string) <= latest
   let value: unknown
   try { value = JSON.parse(text) } catch { return fail('The file is not valid JSON.') }
   if (!object(value) || value.format !== 'rondel-it-backup' || value.version !== 1) return fail('Unsupported backup format or version.')
@@ -22,7 +26,7 @@ export function readBackup(text: string): ParsedBackup {
   const data = value.data
   if (!shape(data, { tasks: Array.isArray, tags: Array.isArray, rules: Array.isArray, settings, meta: object })) return fail('Invalid collections or settings.')
   const meta = data.meta
-  if (!shape(meta, { updated: object, deleted: object, settingsUpdated: v => v === null || timestamp(v) })) return fail('Invalid change metadata.')
+  if (!shape(meta, { updated: object, deleted: object, settingsUpdated: v => v === null || stamp(v) })) return fail('Invalid change metadata, or a change dated more than 24 hours in the future.')
   const maps = { tasks: object, tags: object, rules: object }
   if (!shape(meta.updated, maps) || !shape(meta.deleted, maps)) return fail('Missing or invalid metadata collections.')
   if (data.settings === null && meta.settingsUpdated !== null) return fail('A settings timestamp has no settings record.')
@@ -36,10 +40,10 @@ export function readBackup(text: string): ParsedBackup {
     const updated = meta.updated[collection] as Record<string, unknown>
     const deleted = meta.deleted[collection] as Record<string, unknown>
     for (const [key, at] of Object.entries(updated)) {
-      if (!id(key) || !timestamp(at) || !ids.has(key) || Object.hasOwn(deleted, key)) return fail(`Conflicting update metadata in ${collection}.`)
+      if (!id(key) || !stamp(at) || !ids.has(key) || Object.hasOwn(deleted, key)) return fail(`Conflicting update metadata, or a change dated more than 24 hours in the future, in ${collection}.`)
     }
     for (const [key, at] of Object.entries(deleted)) {
-      if (!id(key) || !timestamp(at) || ids.has(key)) return fail(`Conflicting deletion metadata in ${collection}.`)
+      if (!id(key) || !stamp(at) || ids.has(key)) return fail(`Conflicting deletion metadata, or a deletion dated more than 24 hours in the future, in ${collection}.`)
       deletions++
     }
     counts[collection as keyof typeof counts] = records.length

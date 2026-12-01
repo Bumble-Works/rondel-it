@@ -182,7 +182,9 @@ Backups contain private data and are not encrypted; keep them somewhere safe.
 Use **Import a backup** to choose a version 1 JSON backup up to 10 MiB, in the
 browser or the app. The file size is checked before reading, and the whole file
 must pass validation before anything changes; a bad file shows an error and
-nothing is changed. Known historical omissions in task and recurring-rule
+nothing is changed. As with sync, a file with a change dated more than 24 hours
+in the future is rejected, since it usually means a wrong clock. If saving
+fails partway (for example, storage is full), the import is undone. Known historical omissions in task and recurring-rule
 records are accepted without filling in or changing the file. Rondel It then
 shows the export date and counts of tasks, tags, recurring rules and deletion
 markers. **Cancel** leaves saved data unchanged.

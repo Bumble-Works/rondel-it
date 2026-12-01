@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { importBackupData, type ImportResult } from '../../services/backup/importBackup'
 import { readBackupFile, type ParsedBackup } from '../../services/backup/previewBackup'
+import { formatTime } from '../../shared/formatTime'
 import { Button } from '../../shared/ui/Button'
 import './BackupImport.css'
 
@@ -20,10 +21,13 @@ interface Props {
 export function BackupImport({ onImported }: Props) {
   const request = useRef(0)
   const input = useRef<HTMLInputElement>(null)
+  const resultMessage = useRef<HTMLParagraphElement>(null)
   const [backup, setBackup] = useState<ParsedBackup | null>(null)
   const [result, setResult] = useState<ImportResult | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // Add and Cancel remove the focused button; keep keyboard focus in place.
+  useEffect(() => { if (result) resultMessage.current?.focus() }, [result])
   const reset = () => {
     request.current++
     setBusy(false)
@@ -66,15 +70,15 @@ export function BackupImport({ onImported }: Props) {
     <p className="settings-hint">The whole file is checked before anything changes. Importing adds the backup to your current data: for each item the newer version is kept, so nothing newer here is lost.</p>
     {busy && <p role="status">Checking backup…</p>}
     {error && <p role="alert">{error}</p>}
-    {result && <p role="status">{describe(result)}</p>}
+    {result && <p ref={resultMessage} tabIndex={-1} role="status">{describe(result)}</p>}
     {preview && <div role="status">
-      <p>Backup checked. Exported: <time dateTime={preview.exportedAt}>{preview.exportedAt}</time></p>
+      <p>Backup checked. Exported: <time dateTime={preview.exportedAt}>{formatTime(preview.exportedAt)}</time></p>
       <dl><dt>Tasks</dt><dd>{preview.tasks}</dd><dt>Tags</dt><dd>{preview.tags}</dd>
         <dt>Recurring rules</dt><dd>{preview.rules}</dd><dt>Deletion markers</dt><dd>{preview.deletions}</dd></dl>
     </div>}
     <div className="backup-import-actions">
       {preview && <Button variant="primary" onClick={add}>Add to my data</Button>}
-      {(busy || error || preview) && <Button onClick={reset}>Cancel</Button>}
+      {(busy || error || preview) && <Button onClick={() => { reset(); input.current?.focus() }}>Cancel</Button>}
     </div>
   </div>
 }

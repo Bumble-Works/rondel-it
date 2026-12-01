@@ -1,5 +1,6 @@
 import type { useSync } from '../sync/useSync'
 import { platformWords } from '../../shared/platform'
+import { formatTime } from '../../shared/formatTime'
 import { Button } from '../../shared/ui/Button'
 import { DownloadAppLink } from '../sidebar/DemoNotice'
 import './SyncSettings.css'
@@ -17,10 +18,6 @@ function friendlyPath(path: string): string {
   }
   // Your home folder as ~ (Mac: /Users/<name>, Windows: C:\Users\<name>).
   return path.replace(/^\/Users\/[^/]+/, '~').replace(/^[A-Za-z]:\\Users\\[^\\]+/, '~')
-}
-
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 export function SyncSettings({ sync }: SyncSettingsProps) {
